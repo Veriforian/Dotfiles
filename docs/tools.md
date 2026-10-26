@@ -1,6 +1,6 @@
 # Tools
 
-[← README](../README.md) · Last updated: 2026-10-22
+[← README](../README.md) · Last updated: 2026-10-26
 
 ## git (`~/.config/git/config`)
 
@@ -16,9 +16,14 @@ Goal: type the key passphrase once per login, not on every commit, pull or push.
 | `ssh-agent.socket` (systemd user unit, OpenSSH) | enabled by `run_onchange_after_50-ssh-agent.sh.tmpl` | One agent per login at `$XDG_RUNTIME_DIR/ssh-agent.socket`, started on first use                    |
 | `~/.config/environment.d/10-ssh-agent.conf`     | `dot_config/environment.d/`                          | `SSH_AUTH_SOCK` for apps launched from Hyprland (takes effect after the next login)                 |
 | `~/.bashrc`                                     | `dot_bashrc`                                         | Same `SSH_AUTH_SOCK` default for shells. The first terminal with an empty agent runs `ssh-add` once |
-| `~/.ssh/config`                                 | `private_dot_ssh/private_config`                     | `AddKeysToAgent yes`: if the key isn't loaded, the first git/ssh use asks once and caches it. Per-host keys (below) |
+| `~/.ssh/config`                                 | `private_dot_ssh/modify_private_config`              | Manages only the git-hosts block (below); the rest of the file is local. `AddKeysToAgent yes`: if the key isn't loaded, the first git/ssh use asks once and caches it |
 
-- Keys (`~/.ssh/id_*`) are **not** in chezmoi. Copy or generate them per machine.
+- **`~/.ssh/config` is partly managed.** The `modify_` script writes the git-hosts block (`gitlab.com`, `Host *`
+  `AddKeysToAgent`, the personal key) at the top, between `# >>> chezmoi: git hosts` / `# <<< chezmoi: git hosts`
+  markers, and passes every other line through unchanged. Add work/EC2 `Host` entries (and their `.pem` keys) by hand
+  below the markers. They stay on that machine and out of the repo. Edit the block itself in the script, not in
+  `~/.ssh/config`; the next apply would overwrite it there.
+- Keys (`~/.ssh/id_*`, `*.pem`) are **not** in chezmoi. Copy or generate them per machine.
 - **Two keys:** `id_ed25519` (personal, passphrase, GitHub and everything else) and `id_gitlab_ed25519` (work GitLab,
   no passphrase). `Host gitlab.com` uses only the GitLab key (`IdentitiesOnly yes`), so GitLab works without the
   agent and never asks for the personal key's passphrase. `Host * !gitlab.com` gets the personal key. Check:
@@ -177,6 +182,15 @@ password, volume `redis-data` (`/data`, so data survives re-creating the contain
 
 - Package `postman-bin` (AUR, aarch64 + x86_64).
 - **Not in chezmoi:** `~/.config/Postman/` (app settings, including API keys).
+
+## AWS CLI
+
+- **Package:** `aws-cli-v2` (official repo, arch `any`, so it works on aarch64 and x86_64). Installed by the package
+  script like the rest of `packages.yaml`. Check: `aws --version` → `aws-cli/2.x`.
+- **Not in chezmoi:** `~/.aws/config` and `~/.aws/credentials` (access keys / SSO cache). Set them up per machine with
+  `aws configure` (keys) or `aws configure sso`, or copy `~/.aws` over from the Mac share. A default profile can go in
+  `~/.bashrc.local` (`export AWS_PROFILE=...`).
+- SSH to EC2 boxes: their `Host` entries and `.pem` keys are local to each machine (see [SSH agent](#ssh-agent-git-lazygit)).
 
 ## Mullvad VPN
 

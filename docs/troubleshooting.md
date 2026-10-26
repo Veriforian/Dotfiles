@@ -1,8 +1,17 @@
 # Troubleshooting
 
-[← README](../README.md) · Last updated: 2026-10-22
+[← README](../README.md) · Last updated: 2026-10-26
 
 Problems hit so far, newest first. Add new ones at the top with symptom → cause → fix.
+
+## `chezmoi apply` wipes hand-added `Host` entries in `~/.ssh/config`
+
+- **Symptom:** work/EC2 hosts added to `~/.ssh/config` disappear (or `chezmoi status` shows `MM .ssh/config`).
+- **Cause:** the whole file was managed (`private_config`), so apply wrote back only the repo's git-hosts block. A
+  first `modify_` attempt printed the block and then the whole current file, so the block was in it twice.
+- **Fix:** `private_dot_ssh/modify_private_config` replaces only the block between the `# >>> chezmoi: git hosts` markers
+  and passes every other line through ([tools](tools.md#ssh-agent-git-lazygit)). Tested on an empty file, the old
+  whole-file version and the live 33-host file; running it twice gives the same output.
 
 ## Nested tmux (ssh) ignores `C-b C-b`
 

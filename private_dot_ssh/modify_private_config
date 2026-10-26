@@ -1,0 +1,67 @@
+#!/bin/bash
+# chezmoi modify_ script for ~/.ssh/config. Only the git-hosting block between the
+# markers is managed (kept at the top of the file); every other line, e.g. work
+# EC2 hosts and their .pem keys, is local to the machine and passed through
+# untouched. Keys are never tracked. Docs: docs/tools.md#ssh-agent-git-lazygit
+set -euo pipefail
+
+begin='# >>> chezmoi: git hosts (edit in the dotfiles repo, not here) >>>'
+end='# <<< chezmoi: git hosts <<<'
+
+block=$(
+	cat <<'EOF'
+# Work GitLab: its own key, and only that key (IdentitiesOnly), so ssh never
+# falls back to the personal key or asks for its passphrase here.
+Host gitlab.com
+    IdentityFile ~/.ssh/id_gitlab_ed25519
+    IdentitiesOnly yes
+
+Host *
+    # First use of a key adds it to the agent, so the passphrase is asked once
+    # per login session (agent: systemd user ssh-agent.socket, see docs/tools.md).
+    AddKeysToAgent yes
+
+# Personal key: GitHub and everything else.
+Host * !gitlab.com
+    IdentityFile ~/.ssh/id_ed25519
+EOF
+)
+
+# Unmarked copies of the block written by older versions of this repo (the
+# whole-file private_config, then the first modify_ script). Removed once, so
+# the block isn't in the file twice after the switch to markers.
+legacy_core='Host gitlab.com
+    IdentityFile ~/.ssh/id_gitlab_ed25519
+    IdentitiesOnly yes
+
+Host *
+    # First use of a key adds it to the agent, so the passphrase is asked once
+    # per login session (agent: systemd user ssh-agent.socket, see docs/tools.md).
+    AddKeysToAgent yes
+
+Host * !gitlab.com
+    IdentityFile ~/.ssh/id_ed25519'
+legacy_header='# Keys themselves are NOT tracked by chezmoi; only this file is.
+
+# Work GitLab: its own key, and only that key (IdentitiesOnly), so ssh never
+# falls back to the personal key or asks for its passphrase here.
+'
+
+current=$(cat)
+
+# Drop the managed block (and its markers) wherever it is.
+rest=$(printf '%s\n' "$current" | awk -v b="$begin" -v e="$end" '
+	$0 == b { skip = 1; next }
+	$0 == e { skip = 0; next }
+	!skip
+')
+if [[ $current != *"$begin"* ]]; then
+	rest=${rest/"$legacy_header$legacy_core"/}
+	rest=${rest/"$legacy_core"/}
+fi
+
+# Trim blank lines at the start of the local part ($(...) drops the trailing ones).
+rest=$(printf '%s\n' "$rest" | sed -e '/./,$!d')
+
+printf '%s\n%s\n%s\n' "$begin" "$block" "$end"
+[[ -z $rest ]] || printf '\n%s\n' "$rest"

@@ -1,6 +1,6 @@
 # Scripts & packages
 
-[← README](../README.md) · Last updated: 2026-10-21
+[← README](../README.md) · Last updated: 2026-10-26
 
 ## How `run_onchange_` works
 
@@ -50,6 +50,7 @@ To make a script react to another file, embed that file's hash in a comment:
 | `docker`, `docker-compose`, `docker-buildx`, `postgresql-libs`, `valkey` | *Development tools:* local dev services (PostgreSQL and Redis in Docker, pgAdmin), the `psql` / `pg_dump` client and `redis-cli` (from `valkey`). Omarchy ships the Docker and PostgreSQL ones too; listed so the setup doesn't depend on that (see [tools](tools.md#postgresql)) |
 | `rsync` | *Development tools:* copying files in from the Mac share (see [machines](machines.md#moving-the-mac-workspace)) |
 | `wireguard-tools` | *Development tools:* work VPN (`wg`, `wg-quick`). See [tools](tools.md#work-vpn-wireguard) |
+| `aws-cli-v2` | *Development tools:* AWS CLI v2 (`aws`). Arch `any`. See [tools](tools.md#aws-cli) |
 | `jq` | `modify_` script for Vesktop's `settings.json` (see [desktop](desktop.md#discord-presence-vesktop--customidle)) |
 
 **AUR** (`packages.aur`, installed with `omarchy-pkg-aur-add` → yay):

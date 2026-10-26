@@ -4,6 +4,11 @@
 
 Config changes, newest first. One line per change; link to the doc that describes it.
 
+## 2026-10-26
+
+- SSH: `~/.ssh/config` is now a `modify_` script that manages only the git-hosts block (between markers); local work/EC2 `Host` entries are kept. Older unmarked copies of the block are removed once. [tools](tools.md#ssh-agent-git-lazygit)
+- AWS CLI v2 (`aws-cli-v2`, official repo) added to the packages. [tools](tools.md#aws-cli)
+
 ## 2026-10-22
 
 - tmux: `C-b C-b` sends `C-b` to a nested tmux (`bind C-b send-prefix -2`), e.g. tmux on an EC2 box over ssh. [tools](tools.md#tmux-configtmuxtmuxconf)

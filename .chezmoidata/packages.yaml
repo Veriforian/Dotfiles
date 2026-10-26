@@ -44,6 +44,9 @@ packages:
     - docker-buildx
     - postgresql-libs
     - valkey
+    # AWS CLI v2 (`aws`). Official repo, arch `any`, so x86_64 + aarch64. Profiles
+    # and keys live in ~/.aws, never in this repo (docs/tools.md#aws-cli).
+    - aws-cli-v2
   aur:
     # Discord client; Vencord's CustomIdle keeps presence Online (docs/desktop.md).
     # Started minimized by hypr/autostart.lua; settings via modify_settings.json.
