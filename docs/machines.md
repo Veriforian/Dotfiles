@@ -1,6 +1,6 @@
 # Machines
 
-[← README](../README.md) · Last updated: 2026-10-21
+[← README](../README.md) · Last updated: 2026-12-03
 
 ## Machine data
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | `email` | Prompt: "Git email for this machine" | Nothing yet (see [known gaps](#known-gaps)) |
 | `work` | Prompt: "Is this a work machine" | Nothing yet |
-| `vm` | Auto: `systemd-detect-virt --vm` isn't `none` (Try Omarchy, OmacVM, UTM, any VM), or `/usr/share/try-omarchy` exists | `run_onchange_before_05-vm-network`, `run_onchange_after_57-vm-mullvad-ipv4`, `run_onchange_after_58-vm-alt-scroll`, `hypr/modify_xdph.conf.tmpl`, the `vpn-up` autostart (`.chezmoiignore`), `pipewire/…/99-vm-audio-latency.conf.tmpl`, `hypr/input.lua.tmpl` |
+| `vm` | Auto: `systemd-detect-virt --vm` isn't `none` (Try Omarchy, OmacVM, UTM, any VM), or `/usr/share/try-omarchy` exists | `run_onchange_before_05-vm-network`, `run_onchange_after_57-vm-mullvad`, `run_onchange_after_58-vm-alt-scroll`, `hypr/modify_xdph.conf.tmpl`, `.chezmoiremove` (no VPN autostart), `pipewire/…/99-vm-audio-latency.conf.tmpl`, `hypr/input.lua.tmpl` |
 
 Useful built-ins: `.chezmoi.arch` (`amd64` / `arm64`), `.chezmoi.osRelease.id` (`arch` on the desktop, `omarchy` on Try Omarchy 1.0+, `archarm` on older ARM installs), `.chezmoi.hostname`.
 
@@ -26,6 +26,7 @@ Inspect them with `chezmoi data`. Re-run the prompts with `chezmoi init`. Answer
 |---|---|---|
 | `hypr/input.lua` | Stock comments only | Try Omarchy only: also loads `/usr/share/try-omarchy/pinch-input.lua` and `apple-keyboard-input.lua` |
 | DNS | System default | DNS over TLS to Cloudflare/Google; DHCP DNS ignored |
+| VPNs (Mullvad, work) | Run here | Run on the Mac; VM traffic goes through them. Nothing starts in the VM; `vpn-up` is a by-hand fallback (see [tools](tools.md#vpns-on-the-vms)) |
 | Pacman mirrors | Arch mirrors | Try Omarchy 1.0+: Omarchy's `arm-mirror.omarchy.org` (left alone). `ca.us` → `tw2` → geo redirect only when `osRelease.id` is `archarm` (older VMs, OmacVM) |
 | mise | `mise` package | `try-omarchy-mise` package |
 | CUDA paths in `.bashrc` | Meaningful | Harmless no-op (not yet templated) |
@@ -45,7 +46,8 @@ Inspect them with `chezmoi data`. Re-run the prompts with `chezmoi init`. Answer
 What `chezmoi apply` sets up on any Omarchy machine, besides the config files: packages (pacman + AUR), mise tools
 (Node with `.nvmrc` support, Go, Rust, gh, claude, codex), Neovim plugins, the One Dark Pro theme, ssh-agent, the work
 VPN + Mullvad dispatcher, Docker + Mullvad rules, and local dev services (PostgreSQL 18, pgAdmin and Redis in Docker, with a
-launcher entry), and ports 80 and up without root. Machine-specific: sudoless Docker (`work`), the Mac share link (Try Omarchy), DNS over TLS (VMs).
+launcher entry), and ports 80 and up without root. Machine-specific: sudoless Docker (`work`), the Mac share link (Try Omarchy), DNS over TLS (VMs), and the VPNs left to
+the Mac (VMs: Mullvad idle, no VPN autostart).
 Not covered: SSH keys, `~/.bashrc.local`, work WireGuard configs, saved passwords, and data (databases, the
 workspace). See [Moving the Mac workspace](#moving-the-mac-workspace).
 

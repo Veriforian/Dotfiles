@@ -1,6 +1,6 @@
 # Workflow
 
-[← README](../README.md) · Last updated: 2026-10-16
+[← README](../README.md) · Last updated: 2026-12-03
 
 How to work with chezmoi day to day. Source: `~/.local/share/chezmoi` (git) → rendered per machine → written to `~`.
 
@@ -41,6 +41,26 @@ chezmoi merge <file>      # pick and choose
 ```
 If a file drifts all the time, manage only the keys you care about with `modify_`, or ignore it.
 Example: `dot_config/private_vesktop/settings/modify_settings.json` (see [desktop](desktop.md#discord-presence-vesktop--customidle)).
+
+### Merging in nvim (`chezmoi merge` / `merge-all`)
+
+`merge-all` opens `nvim -d` once for each file whose live copy differs from what `apply` would write, one file after
+another. Files deleted from the live system are skipped; `apply` or `forget` those. Windows, left to right:
+
+| Window | Buffer | File | Saving it |
+|---|---|---|---|
+| Left | 1 | Live file in `~` | Changes the live file right away |
+| Middle | 2 | Source file in this repo | What gets committed, so edit here |
+| Right | 3 | What `apply` would write (temp file) | Nothing; deleted afterwards |
+
+- With three buffers, plain `do` / `dp` fail ("more than two buffers"), so give the buffer number: in the middle window,
+  `1do` takes the live version of the change under the cursor. `]c` / `[c` jump between changes (LazyVim lets them
+  through in diff mode).
+- `:wqa` saves and moves on to the next file, `:qa!` skips the file, and `:cq` quits with an error, which chezmoi reports.
+- Templates: the middle window shows the raw `{{ }}` and the right one the rendered result. Compare left with right,
+  then copy into the middle by hand. If the template can't render, you get a two-way merge.
+- Merge doesn't apply or commit anything. Afterwards, `chezmoi status` shouldn't list the file any more.
+- If only the live file changed, `re-add` (keep it) or `apply` (drop it) is quicker than a merge.
 
 ### After `:Lazy update` in nvim
 
@@ -101,7 +121,7 @@ The first column shows what changed live since the last apply. The second shows 
 | `.chezmoi.toml.tmpl` | Per-machine config + prompts (see [machines](machines.md)) |
 | `.chezmoidata/*.yaml` | Template data (`packages.yaml`) |
 | `.chezmoiignore` | Target paths to skip (templatable) |
-| `.chezmoiremove` | Targets to delete |
+| `.chezmoiremove` | Targets to delete on apply, without asking (templatable; e.g. the VPN autostarts on VMs) |
 | `.chezmoiexternal.toml` | Pull git repos / archives / files |
 | `.chezmoitemplates/` | Shared snippets: `{{ template "x" . }}` |
 | `.chezmoiscripts/` | Scripts without a matching dir in `~` |
@@ -149,7 +169,8 @@ Before committing: `chezmoi git -- diff --cached | grep -iE 'key|token|secret'`
 
 ## chezmoi config (in `.chezmoi.toml.tmpl`, enabled)
 
-Diffs page through `delta`, `chezmoi edit` uses nvim and applies on exit, and `chezmoi merge` opens `nvim -d`.
+Diffs page through `delta`, `chezmoi edit` uses nvim and applies on exit, and `chezmoi merge` opens `nvim -d`
+([how to use it](#merging-in-nvim-chezmoi-merge--merge-all)).
 After changing this file, run `chezmoi init` to regenerate `~/.config/chezmoi/chezmoi.toml`.
 
 ```toml

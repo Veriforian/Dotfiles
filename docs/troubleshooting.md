@@ -1,8 +1,15 @@
 # Troubleshooting
 
-[← README](../README.md) · Last updated: 2026-10-26
+[← README](../README.md) · Last updated: 2026-12-03
 
 Problems hit so far, newest first. Add new ones at the top with symptom → cause → fix.
+
+## NFS / EFS mount: `mount program didn't pass remote address`
+
+- **Symptom:** `sudo mount -t nfs4 ... 10.0.30.207:/ ./data` → `fsconfig() failed: NFS: mount program didn't pass remote address`.
+- **Cause:** `nfs-utils` wasn't installed, so there was no `mount.nfs4` helper. `mount` passed the options straight to
+  the kernel, which needs the helper to add the server address (`addr=`).
+- **Fix:** `nfs-utils` in `packages.yaml` ([tools](tools.md#nfs-mounts-aws-efs)). The same mount command works once it's installed.
 
 ## `chezmoi apply` wipes hand-added `Host` entries in `~/.ssh/config`
 
@@ -18,8 +25,12 @@ Problems hit so far, newest first. Add new ones at the top with symptom → caus
 - **Symptom:** in tmux on a server (default prefix `C-b`), run from inside the local tmux, `C-b C-b <key>` does nothing.
 - **Cause:** locally `C-b` is only the second prefix (`prefix2`); the main one is `C-Space`. After the local prefix, `C-b`
   had no binding, so it was swallowed. (`send-prefix` alone would send `C-Space`, which the server's tmux ignores.)
-- **Fix:** `bind C-b send-prefix -2` in `tmux.conf` ([tools](tools.md#tmux-configtmuxtmuxconf)). Verified with a
-  throwaway nested pair: `C-b C-b c` opens a window in the inner tmux only.
+- **Fix:** `bind C-b send-keys C-b` in `tmux.conf` ([tools](tools.md#tmux-configtmuxtmuxconf)). Verified with a
+  throwaway nested pair, with tmux-sensible loaded: `C-b C-b c` opens a window in the inner tmux only.
+- **Came back after a reboot (2026-10-28):** the first fix was `bind C-b send-prefix -2`. tmux-sensible runs after
+  `tmux.conf` and unbinds `C-b` if its binding looks like tmux's default (`C-b` + `send-prefix…`), and that pattern
+  matched. It only seemed to work because the binding had also been added by hand in the running tmux. `send-keys C-b`
+  does the same and doesn't match. Test nested setups with the plugins loaded (and `env -u TMUX` for the inner tmux).
 
 ## Horizontal scroll (MX Master thumb wheel, Shift+wheel) does nothing (Try Omarchy)
 
@@ -48,8 +59,10 @@ Problems hit so far, newest first. Add new ones at the top with symptom → caus
 - **Cause:** the VM network has no working IPv6, but Mullvad (IP protocol _any_) sometimes picked a relay's IPv6
   address: `Timeout while negotiating ephemeral peer`, `rx_bytes: 0`. `work` has `autoconnect no` (it must come up after
   Mullvad), so it always needed a manual `up`.
-- **Fix:** Mullvad pinned to IPv4 relays on VMs, and `vpn-up` (run at login on VMs) waits for Mullvad to pass traffic,
-  then brings up `work`. Run `vpn-up` by hand if it happens again ([tools](tools.md#mullvad-on-the-vm)).
+- **Fix:** Mullvad pinned to IPv4 relays on VMs, and `vpn-up` (then run at login on VMs) waits for Mullvad to pass
+  traffic, then brings up `work`. Run `vpn-up` by hand if it happens again ([tools](tools.md#vpns-on-the-vms)).
+- **Since 2026-12-03** the VMs don't run either VPN themselves (the Mac does), so this only applies to the `vpn-up`
+  fallback.
 
 ## Screen share is black (VM)
 

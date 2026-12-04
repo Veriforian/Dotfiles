@@ -1,6 +1,6 @@
 # Tools
 
-[← README](../README.md) · Last updated: 2026-10-26
+[← README](../README.md) · Last updated: 2026-12-03
 
 ## git (`~/.config/git/config`)
 
@@ -36,6 +36,8 @@ Goal: type the key passphrase once per login, not on every commit, pull or push.
 ## Work VPN (WireGuard)
 
 Split tunnel to specific work IPs (the `AllowedIPs` in the work config).
+On the VMs the Mac runs it now ([VPNs on the VMs](#vpns-on-the-vms)). This section is for a machine that runs it
+itself: the desktop, or a VM using the `vpn-up` fallback.
 
 - **Package:** `wireguard-tools` (`wg`, `wg-quick`; official repo, any arch). The kernel module is built in.
 - **Way of running it: NetworkManager.** It has WireGuard built in, gives a GUI/`nmcli` toggle, sends the config's DNS to
@@ -108,7 +110,8 @@ For it at boot: `sudo systemctl enable --now wg-quick@work`. Don't run both NM a
 
 With the Mullvad app connected (local network sharing off), its firewall drops traffic to private ranges, which
 includes Docker's bridges. Published ports (`-p 127.0.0.1:5432:5432`) refuse connections, and containers have no
-internet.
+internet. On the VMs this only matters when Mullvad runs in the VM itself (the `vpn-up` fallback). Normally it's
+disconnected there, its firewall is off, and the rules below change nothing.
 
 - **Fix:** `run_onchange_after_56-docker-mullvad` installs `/etc/mullvad-allow-docker.nft`, loaded at boot by
   `mullvad-allow-docker.service` (sudo once):
@@ -192,37 +195,82 @@ password, volume `redis-data` (`/data`, so data survives re-creating the contain
   `~/.bashrc.local` (`export AWS_PROFILE=...`).
 - SSH to EC2 boxes: their `Host` entries and `.pem` keys are local to each machine (see [SSH agent](#ssh-agent-git-lazygit)).
 
+## NFS mounts (AWS EFS)
+
+- **Package:** `nfs-utils` (core repo) provides `mount.nfs` / `mount.nfs4`. The kernel has NFS built in, but without
+  the helper `mount -t nfs4` fails with `NFS: mount program didn't pass remote address`.
+- EFS's private IPs (`10.0.x.x`) are reached over the work VPN, so it has to be up first. On the VMs that's the Mac's:
+  `ip route get <efs-ip>` → `via 10.0.2.2 dev enp0s1`, out through the Mac ([VPNs on the VMs](#vpns-on-the-vms)).
+  Elsewhere: `nmcli connection up work`, then `ip route get <efs-ip>` → `dev work`.
+- Mount (EFS's recommended options), into an existing empty folder:
+  ```bash
+  sudo mount -t nfs4 -o nfsvers=4.1,rsize=1048576,wsize=1048576,hard,timeo=600,retrans=2,noresvport <efs-ip>:/ ./data
+  sudo umount ./data
+  ```
+- Not mounted at boot (no `/etc/fstab` entry), since it needs the VPN. `hard` means commands accessing the mount hang,
+  rather than fail, while the VPN is down; bring the VPN back or `sudo umount -l ./data`.
+
 ## Mullvad VPN
 
 - **Package:** `mullvad-vpn-bin` (AUR, aarch64 + x86_64) pulls in `mullvad-vpn-daemon-bin`. The daemon's install script
   runs `systemctl enable --now mullvad-daemon` and `enable mullvad-early-boot-blocking`.
-- **Autostart (GUI/tray):** `~/.config/autostart/mullvad-vpn.desktop` → `/usr/share/applications/mullvad-vpn.desktop`,
-  tracked as `dot_config/autostart/symlink_mullvad-vpn.desktop`. It's the same symlink the app's own
-  _Launch app on start-up_ setting creates. If you turn that setting off, chezmoi shows the symlink as missing; then
-  `chezmoi forget` it or switch the setting back on.
-- **Not in chezmoi:** account login and app settings (`/etc/mullvad-vpn/settings.json`, root-owned; holds account state).
-  On a new machine, log in once (`mullvad account login` or the GUI) and set auto-connect there (`mullvad auto-connect set on`).
+- **Autostart (GUI/tray):** not tracked (since 2026-12-03), so each machine decides. The app's own
+  _Launch app on start-up_ setting creates or removes `~/.config/autostart/mullvad-vpn.desktop`, a symlink to
+  `/usr/share/applications/mullvad-vpn.desktop`. The VPN itself doesn't need the GUI: the daemon is a system service
+  that connects at boot with auto-connect on. The GUI only shows its state. On the VMs, chezmoi deletes the symlink
+  (`.chezmoiremove`), because the Mac's VPN covers them ([below](#vpns-on-the-vms)).
+- **Not in chezmoi:** account login and most app settings (`/etc/mullvad-vpn/settings.json`, root-owned; holds account
+  state). On a new machine, log in once (`mullvad account login` or the GUI) and set auto-connect there
+  (`mullvad auto-connect set on`). Not on the VMs: there chezmoi keeps it off.
 - **DNS:** when connected, systemd-resolved sends lookups over the tunnel to Mullvad's `10.64.0.1` (link `wg0-mullvad`,
-  `~.`). The VM's DNS-over-TLS servers (global) are only used when the VPN is off. Check with `resolvectl query example.com`
-  (should say `link: wg0-mullvad`).
+  `~.`). The VM's DNS-over-TLS servers (global) are only used when the VPN is off, which on the VMs is normally the
+  case. Check with `resolvectl query example.com` (should say `link: wg0-mullvad`).
 - **Install note:** the package's install step calls `updatedb`, which isn't installed (no `locate`). That message is harmless.
 
-### Mullvad on the VM
+### VPNs on the VMs
 
-- **IPv4 relays only** (`run_onchange_after_57-vm-mullvad-ipv4`, `.vm`): the Mac's VM network gives the guest an IPv6
-  address (`fec0::/64`) and route but carries no IPv6 (`ping -6` fails). Mullvad still sees IPv6 as online, and with
-  _IP protocol: any_ some reconnects, typically after the Mac sleeps, picked a relay's IPv6 address. Packets went out
-  and nothing came back (`Timeout while negotiating ephemeral peer`, `rx_bytes: 0` in `journalctl -u mullvad-daemon`),
-  so the tunnel sat dead until a retry happened to pick IPv4. The script runs `mullvad relay set ip-version ipv4`
-  (no sudo). Check: `mullvad relay get` → `IP protocol: IPv4`.
-- **`vpn-up`** (`~/.local/bin`, every machine): Mullvad first, connected *and* passing traffic (checks
-  `am.i.mullvad.net/connected`; reconnects up to 3 times, restarts the daemon if it doesn't answer), then
-  `nmcli connection up work` if that connection exists (re-upped if already up, so it handshakes over the current
-  tunnel). `vpn-up --no-work` stops after Mullvad. It replaces killing/restarting the app and bringing `work` up by
-  hand. The Mullvad GUI doesn't need restarting: it only displays the daemon's state.
-- **At login** on VMs: `~/.config/autostart/vpn-up.desktop` runs it (ignored on other machines in `.chezmoiignore`),
-  with a desktop notification for the result. After the Mac wakes from sleep, run `vpn-up` by hand if anything is stuck.
-  `work` keeps `autoconnect no`, so it never comes up before Mullvad.
+Since 2026-12-03 the Mac runs Mullvad and the work VPN, and the VMs rely on them. Neither VPN starts in the VM.
+
+- **Why VM traffic can't go around the Mac's VPNs:** the VM network is QEMU's user-mode NAT (guest `10.0.2.15`, gateway
+  `10.0.2.2`). QEMU doesn't put the guest's packets on the Mac's network. It opens an ordinary socket on the Mac for each
+  connection, so VM traffic is routed like any Mac app's: into the Mac's Mullvad tunnel, and work IPs into its work
+  tunnel. The VM is therefore exactly as protected as the Mac:
+  - If the Mac's Mullvad is off (and not in lockdown mode), VM traffic goes out unprotected too.
+  - Excluding the VM app from Mullvad's split tunneling on the Mac would let it bypass Mullvad.
+  - A *bridged* VM network (the VM's own address on the Mac's LAN) would bypass both. Run the check below on any other
+    VM (OmacVM, UTM), since its network mode may differ.
+- **Check from the VM:**
+  - Mullvad: `curl https://am.i.mullvad.net/connected` → `You are connected to Mullvad (server …)`, while
+    `mullvad status` in the VM says `Disconnected`. Verified on Try Omarchy, 2026-12-03.
+  - Work: `ip route get <work-ip>` → `via 10.0.2.2 dev enp0s1`, then
+    `timeout 4 bash -c '</dev/tcp/<work-host>/22' && echo ok`. If it hangs, check the work VPN on the Mac first
+    (from a Mac terminal: `nc -vz -G 3 <work-host> 22`).
+- **What chezmoi does on the VMs:**
+  - `.chezmoiremove` deletes `~/.config/autostart/vpn-up.desktop` and the Mullvad GUI's `mullvad-vpn.desktop`, so
+    neither starts at login. Turning on the GUI's _Launch app on start-up_ only lasts until the next apply.
+  - `run_onchange_after_57-vm-mullvad` keeps the VM's Mullvad idle. No sudo. It sets:
+    - auto-connect off, so there's no tunnel inside the Mac's tunnel at boot;
+    - lockdown mode off: _block traffic when disconnected_ would leave the VM with no network;
+    - IPv4 relays, for when you do start Mullvad in the VM (below).
+  - The daemon stays installed and running (disconnected), and the `work` connection stays imported
+    (`autoconnect no`), both for the fallback.
+- **DNS:** lookups use the VM's DNS-over-TLS servers (Cloudflare, `run_onchange_before_05-vm-network`) and travel
+  inside the Mac's tunnel, so Cloudflare sees Mullvad's exit IP. Mullvad's own DNS only applies while Mullvad runs in
+  the VM.
+- **`10.0.2.0/24` belongs to QEMU:** work's `AllowedIPs` covers `10.0.0.0/8`, but a work host at `10.0.2.x` can't be
+  reached from the VM, because that range never leaves QEMU's NAT.
+- **Fallback, `vpn-up`** (`~/.local/bin`, every machine, by hand only), for when the Mac's VPNs are off:
+  - It brings up Mullvad first, connected *and* passing traffic. It checks `am.i.mullvad.net/connected`, reconnects up to
+    3 times, and restarts the daemon if it doesn't answer.
+  - Then `nmcli connection up work`, if that connection exists. If `work` is already up it's re-upped, so it handshakes
+    over the current tunnel.
+  - `vpn-up --no-work` stops after Mullvad.
+  - Don't bring `work` up in the VM while the Mac's work VPN is connected with the same WireGuard key. The server
+    tracks one endpoint per key, so the two would keep knocking each other off.
+- **Why IPv4 relays:** the Mac's VM network gives the guest an IPv6 address (`fec0::/64`) and route but carries no
+  IPv6 (`ping -6` fails). With _IP protocol: any_, Mullvad sometimes picked a relay's IPv6 address: `Timeout while
+  negotiating ephemeral peer`, `rx_bytes: 0` in `journalctl -u mullvad-daemon`, and a dead tunnel until a retry
+  happened to pick IPv4. Check: `mullvad relay get` → `IP protocol: IPv4`.
 
 ## gpg / dirmngr (`~/.gnupg/dirmngr.conf`, VMs only)
 
@@ -283,8 +331,9 @@ Omarchy stock config (prefix `C-Space`, Omarchy keys and theme) with the Mac `~/
 
 **Prefixes and nested tmux** (e.g. tmux on an EC2 box over ssh, inside this tmux): the prefix is `C-Space`, with `C-b`
 as a second prefix (`prefix2`).
-- `C-b C-b <key>`: sends `C-b` through to the inner tmux (`bind C-b send-prefix -2`), then `<key>` is its command
-  (`C-b C-b c` = new window on the server).
+- `C-b C-b <key>`: sends `C-b` through to the inner tmux (`bind C-b send-keys C-b`), then `<key>` is its command
+  (`C-b C-b c` = new window on the server). Not `send-prefix -2`: tmux-sensible unbinds any `C-b send-prefix…`
+  binding at startup, taking it for tmux's default. Check: `tmux list-keys -T prefix | grep ' C-b '`.
 - `C-Space C-Space <key>`: the same for an inner tmux that also uses `C-Space` (these dotfiles).
 - Without the `C-b` binding, the second `C-b` did nothing: tmux's built-in `send-prefix` sends only the *first* prefix
   (`C-Space`), which a default tmux ignores.

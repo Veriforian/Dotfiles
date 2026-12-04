@@ -1,6 +1,6 @@
 # Scripts & packages
 
-[← README](../README.md) · Last updated: 2026-10-26
+[← README](../README.md) · Last updated: 2026-12-03
 
 ## How `run_onchange_` works
 
@@ -25,7 +25,7 @@ To make a script react to another file, embed that file's hash in a comment:
 | `run_onchange_after_35-nvim-restart.sh.tmpl` | `nvim` exists | Anything under `dot_config/nvim/` changes (hash of the folder) | `~/.local/bin/nvim-restart-all`: `:restart` in every running Neovim except ones with unsaved files (see [neovim](neovim.md#reloading-running-neovims-after-a-config-change)) |
 | `run_onchange_after_45-omarchy-themed.sh.tmpl` | `omarchy-theme-set` exists | `themed/foot.ini.tpl` or the `theme-set` hook changes (hashes) | `omarchy theme set <current theme>` to re-render generated configs. On a fresh machine this repeats `40`'s theme set (harmless). See [desktop](desktop.md#terminal-background-darker-than-the-theme) |
 | `run_onchange_after_56-docker-mullvad.sh.tmpl` | `mullvad`, `nft`, `docker` exist | Script edited | Installs `/etc/mullvad-allow-docker.nft` + `mullvad-allow-docker.service` (sudo, only if different) so Docker bridge traffic passes Mullvad's firewall (see [tools](tools.md#docker-and-mullvad)) |
-| `run_onchange_after_57-vm-mullvad-ipv4.sh.tmpl` | `.vm` and `mullvad` exists | Script edited | `mullvad relay set ip-version ipv4` unless already set: the VM network has no working IPv6. No sudo (see [tools](tools.md#mullvad-on-the-vm)) |
+| `run_onchange_after_57-vm-mullvad.sh.tmpl` | `.vm` and `mullvad` exists | Script edited | Keeps the VM's Mullvad idle, since the Mac's VPN covers the VM: auto-connect off, lockdown mode off, and IPv4 relays for by-hand use (the VM network has no working IPv6). Each only if not already set. No sudo (see [tools](tools.md#vpns-on-the-vms)) |
 | `run_onchange_after_58-vm-alt-scroll.sh.tmpl` | `.vm` and `omarchy-pkg-add` exists | Script edited | Installs `ydotool`, `/etc/udev/rules.d/60-uinput-uaccess.rules` (sudo, only if missing/different), enables `ydotool.service` (user) for the Alt+wheel sideways-scroll binds (see [desktop](desktop.md#sideways-scrolling-vm)) |
 | `run_onchange_after_60-mac-share-link.sh.tmpl` | `/usr/bin/omarchy-native-mac-share` exists (Try Omarchy) | The unit or `mac-share-documents-link` changes (hashes) | `systemctl --user enable` + restart `mac-share-documents-link.service`: `~/Documents/Shared` → `/mnt/mac`. No sudo (see [machines](machines.md#mac-share-try-omarchy)) |
 | `run_onchange_after_65-sudoless-docker.sh.tmpl` | `.work` and `omarchy-setup-security-sudoless-docker` exists | Script edited | If you're not in the `docker` group, runs Omarchy's sudoless-Docker opt-in (warning + yes/no + sudo; reboot after). See [tools](tools.md#docker) |
@@ -51,6 +51,7 @@ To make a script react to another file, embed that file's hash in a comment:
 | `rsync` | *Development tools:* copying files in from the Mac share (see [machines](machines.md#moving-the-mac-workspace)) |
 | `wireguard-tools` | *Development tools:* work VPN (`wg`, `wg-quick`). See [tools](tools.md#work-vpn-wireguard) |
 | `aws-cli-v2` | *Development tools:* AWS CLI v2 (`aws`). Arch `any`. See [tools](tools.md#aws-cli) |
+| `nfs-utils` | *Development tools:* `mount.nfs4` helper for NFS / AWS EFS mounts (core repo, both arches). See [tools](tools.md#nfs-mounts-aws-efs) |
 | `jq` | `modify_` script for Vesktop's `settings.json` (see [desktop](desktop.md#discord-presence-vesktop--customidle)) |
 
 **AUR** (`packages.aur`, installed with `omarchy-pkg-aur-add` → yay):
@@ -62,7 +63,7 @@ To make a script react to another file, embed that file's hash in a comment:
 | `mullvad-vpn-bin` | Mullvad VPN app + daemon (see [tools](tools.md#mullvad-vpn)) |
 | `vesktop-bin` | Discord client (aarch64 build available). CustomIdle keeps presence Online (see [desktop](desktop.md#discord-presence-vesktop--customidle)) |
 
-Language toolchains (node, go, …) live in mise instead (see [tools](tools.md#mise)).
+Language toolchains (node, go, …) live in mise instead (see [tools](tools.md#mise-configmiseconfigtoml)).
 
 ### Adding an app (checklist)
 

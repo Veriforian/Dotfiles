@@ -1,0 +1,11 @@
+# Targets chezmoi deletes on apply (templated, same patterns as .chezmoiignore).
+# Docs: docs/workflow.md#special-source-files
+
+# VMs: the Mac runs Mullvad and the work VPN, and the VM's traffic goes through
+# them, so no VPN starts at login in the VM: neither vpn-up nor the Mullvad GUI
+# (whose "Launch app on start-up" setting would recreate this symlink).
+# vpn-up stays as a by-hand fallback. Docs: docs/tools.md#vpns-on-the-vms
+{{ if .vm }}
+.config/autostart/vpn-up.desktop
+.config/autostart/mullvad-vpn.desktop
+{{ end }}

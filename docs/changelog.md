@@ -4,6 +4,17 @@
 
 Config changes, newest first. One line per change; link to the doc that describes it.
 
+## 2026-12-03
+
+- hypr: `bindings.lua` takes Omarchy's dictation migration, which keeps the old `Super+Ctrl+X` / `F9` keys next to the new `Alt+Space` / `Right Alt` defaults. [desktop](desktop.md#hyprbindingslua)
+- VMs: Mullvad and the work VPN now run on the Mac, and VM traffic goes through them (QEMU user-mode NAT). No VPN starts in the VM: `vpn-up` no longer runs at login, the new `.chezmoiremove` deletes its autostart and the Mullvad GUI's there, and `run_onchange_after_57-vm-mullvad` (was `…-vm-mullvad-ipv4`) also turns the VM's Mullvad auto-connect and lockdown mode off. `vpn-up` stays as a by-hand fallback. [tools](tools.md#vpns-on-the-vms)
+- Mullvad: the GUI autostart symlink (`~/.config/autostart/mullvad-vpn.desktop`) is no longer tracked; on the desktop the app's _Launch app on start-up_ setting decides. [tools](tools.md#mullvad-vpn)
+
+## 2026-10-28
+
+- tmux: nested `C-b C-b` binding is now `send-keys C-b`; tmux-sensible was removing the `send-prefix -2` one at startup. [troubleshooting](troubleshooting.md)
+- `nfs-utils` added to the packages (`mount.nfs4` helper for AWS EFS mounts). [tools](tools.md#nfs-mounts-aws-efs)
+
 ## 2026-10-26
 
 - SSH: `~/.ssh/config` is now a `modify_` script that manages only the git-hosts block (between markers); local work/EC2 `Host` entries are kept. Older unmarked copies of the block are removed once. [tools](tools.md#ssh-agent-git-lazygit)
@@ -17,7 +28,7 @@ Config changes, newest first. One line per change; link to the doc that describe
 
 - VMs: Alt+wheel scrolls sideways (Hyprland binds → `ydotool`), since the Mac app drops horizontal scroll; `run_onchange_after_58` installs ydotool, a uinput `uaccess` udev rule and `ydotool.service`. [desktop](desktop.md#sideways-scrolling-vm)
 - Brave: `Local State` modify_ script opts in to Widevine (`brave.widevine_opted_in`), so the Spotify web app and other DRM sites play. [desktop](desktop.md#spotify-and-drm-sites)
-- VMs: Mullvad uses IPv4 relays only (`run_onchange_after_57`); new `vpn-up` (Mullvad passing traffic, then `work`), run at login on VMs via `~/.config/autostart/vpn-up.desktop`. [tools](tools.md#mullvad-on-the-vm)
+- VMs: Mullvad uses IPv4 relays only (`run_onchange_after_57`); new `vpn-up` (Mullvad passing traffic, then `work`), run at login on VMs via `~/.config/autostart/vpn-up.desktop`. [tools](tools.md#vpns-on-the-vms)
 
 ## 2026-10-19
 

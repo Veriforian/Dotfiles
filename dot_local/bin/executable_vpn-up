@@ -2,9 +2,10 @@
 # Bring the VPNs up in order: Mullvad first, connected AND passing traffic,
 # then the "work" WireGuard connection, which rides inside Mullvad.
 # Replaces the manual fix (restart Mullvad, connect, nmcli connection up work).
-# Runs at login on VMs (~/.config/autostart/vpn-up.desktop); run it by hand any
-# time, e.g. after the Mac wakes from sleep.
-# Docs: docs/tools.md#mullvad-on-the-vm
+# By hand only. On the VMs the Mac's VPNs cover the VM, so this is the fallback
+# for when they're off; don't bring "work" up here while the Mac's work tunnel
+# uses the same WireGuard key.
+# Docs: docs/tools.md#vpns-on-the-vms
 #
 # Usage: vpn-up              Mullvad, then work (if that connection exists)
 #        vpn-up --no-work    Mullvad only

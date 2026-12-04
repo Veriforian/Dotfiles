@@ -47,6 +47,9 @@ packages:
     # AWS CLI v2 (`aws`). Official repo, arch `any`, so x86_64 + aarch64. Profiles
     # and keys live in ~/.aws, never in this repo (docs/tools.md#aws-cli).
     - aws-cli-v2
+    # mount.nfs / mount.nfs4 helpers, e.g. for AWS EFS. Without them `mount -t nfs4`
+    # fails with "mount program didn't pass remote address" (docs/tools.md#nfs-mounts-aws-efs).
+    - nfs-utils
   aur:
     # Discord client; Vencord's CustomIdle keeps presence Online (docs/desktop.md).
     # Started minimized by hypr/autostart.lua; settings via modify_settings.json.

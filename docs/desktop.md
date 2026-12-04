@@ -1,6 +1,6 @@
 # Desktop
 
-[← README](../README.md) · Last updated: 2026-10-21
+[← README](../README.md) · Last updated: 2026-12-03
 
 Hyprland (Lua config), the Omarchy theme and the foot terminal. Defaults live in `/usr/share/omarchy/` (read-only); user overrides in `~/.config/`.
 
@@ -8,7 +8,7 @@ Hyprland (Lua config), the Omarchy theme and the foot terminal. Defaults live in
 
 | File | Status vs Omarchy default |
 |---|---|
-| `~/.config/hypr/bindings.lua` | Stock (tracked so future changes sync) |
+| `~/.config/hypr/bindings.lua` | Stock + Omarchy's legacy [dictation keys](#hyprbindingslua) (tracked so future changes sync) |
 | `~/.config/hypr/looknfeel.lua` | No gaps, terminal-only opacity (below) |
 | `~/.config/hypr/input.lua` (template) | Stock + VM-only lines (below), including Alt+wheel [sideways scrolling](#sideways-scrolling-vm) |
 | `~/.config/hypr/autostart.lua` | Vesktop in the tray (below) |
@@ -16,12 +16,19 @@ Hyprland (Lua config), the Omarchy theme and the foot terminal. Defaults live in
 | `~/.config/hypr/xdph.conf` | `modify_` script: VMs only, `screencopy:force_shm` ([screen sharing](#screen-sharing)) |
 | `~/.config/vesktop/settings.json` | `modify_` script: only `webRTCIPHandlingPolicy` ([voice calls](#discord-voice-calls)) |
 | `~/.config/BraveSoftware/Brave-Browser/Local State` | `modify_` script: only `brave.widevine_opted_in` ([Spotify](#spotify-and-drm-sites)) |
-| `~/.config/autostart/vpn-up.desktop` | VMs only: `vpn-up` at login ([tools](tools.md#mullvad-on-the-vm)) |
 | `~/.config/foot/foot.ini` | Stock |
 | `~/.config/omarchy/themed/foot.ini.tpl` | Darker terminal background (below) |
 | `~/.config/omarchy/hooks/theme-set.d/10-darker-terminal-bg` | Keeps open terminals and tmux darker after a theme change (below) |
 
 Check what's actually customized with `diff /usr/share/omarchy/config/<path> ~/.config/<path>`.
+
+### `hypr/bindings.lua`
+
+Stock, plus a block that Omarchy migration `1793477875` appended when dictation moved to the new defaults (`Alt+Space`
+toggles, hold `Right Alt` for push-to-talk). The block keeps the old keys working too: `Super+Ctrl+X` toggles, hold
+`F9` for push-to-talk. It's guarded by `o.dictation_installed()`, so it does nothing on a machine without a dictation
+backend. Delete the block to give `F9` and `Super+Ctrl+X` back to applications.
+Check: `hyprctl binds | grep -i -B6 dictation`.
 
 ### `hypr/looknfeel.lua`
 

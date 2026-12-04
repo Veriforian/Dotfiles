@@ -1,0 +1,28 @@
+{{- if and .vm (lookPath "mullvad") -}}
+#!/bin/bash
+# VMs only: Mullvad in the VM stays idle. The Mac runs Mullvad and the work VPN,
+# and the VM's traffic goes through them (QEMU user-mode NAT: each guest
+# connection is a socket on the Mac, routed like any Mac app's).
+# - Auto-connect off: no tunnel inside the Mac's tunnel at boot.
+# - Lockdown mode off: with Mullvad off on purpose, "block traffic when the VPN
+#   is disconnected" would leave the VM with no network at all.
+# - IPv4 relays, for when it is started by hand (vpn-up): the Mac's VM network
+#   hands the guest an IPv6 address (fec0::/64) and route but carries no IPv6,
+#   and a relay picked over IPv6 never answers ("Timeout while negotiating
+#   ephemeral peer", rx_bytes 0), so the tunnel sat dead until a retry.
+# No sudo (the mullvad CLI talks to the daemon). Docs: docs/tools.md#vpns-on-the-vms
+set -euo pipefail
+
+if ! mullvad auto-connect get 2>/dev/null | grep -qE ':\s+off$'; then
+  mullvad auto-connect set off
+  echo "chezmoi: Mullvad auto-connect off in the VM (the Mac's VPN covers it)"
+fi
+if ! mullvad lockdown-mode get 2>/dev/null | grep -qE ':\s+off$'; then
+  mullvad lockdown-mode set off
+  echo "chezmoi: Mullvad lockdown mode off in the VM"
+fi
+if ! mullvad relay get 2>/dev/null | grep -qE 'IP protocol:\s+IPv4'; then
+  mullvad relay set ip-version ipv4
+  echo "chezmoi: Mullvad set to IPv4 relays (VM network has no working IPv6)"
+fi
+{{ end -}}
